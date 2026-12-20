@@ -30,6 +30,21 @@ docker run -d -p 8080:80 --name wipeout docker-wipeout-rewrite:latest
 docker stop wipeout && docker rm wipeout
 ```
 
+## How images are built
+
+Images build themselves via GitHub Actions ([push-image.yml](.github/workflows/push-image.yml)), so you shouldn't need to lift a finger:
+
+* Every hour, the workflow checks upstream [`master`](https://github.com/phoboslab/wipeout-rewrite/commits/master) for a new commit, and builds and pushes an image if there's one we haven't built yet. Pushes to `main` here do the same.
+* Images are tagged `<upstream-sha8>-<builder-sha8>` (e.g. `b425ecb3-abc1c406`): the first half is the upstream commit, the second is the commit of this repo that built it. A change to either gets a brand new tag. `latest` always points at the newest build.
+* Each new image automatically bumps the [Helm chart](https://github.com/chrisfu/charts/tree/main/charts/wipeout-rewrite) (`appVersion` set to the new tag, patch bump to `version`), which then gets released to https://chrisfu.github.io/charts.
+* Want to rebuild anyway? Run the workflow manually (Actions → *Build wipEout image and release chart* → *Run workflow*) and tick `force` to rebuild and re-release even if the tag already exists.
+
+To build a specific upstream commit locally, pass it as a build arg:
+
+```sh
+docker build --build-arg UPSTREAM_SHA=<commit> -t docker-wipeout-rewrite:latest .
+```
+
 ## TODO
 
 * ~~Add a Kubernetes Helm Chart~~ **DONE** Please see [here](https://artifacthub.io/packages/helm/chrisfu/wipeout-rewrite). 
